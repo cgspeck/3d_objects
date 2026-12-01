@@ -46,6 +46,26 @@ module screw_holes() {
   _screw_holes(screw_head_d, screw_hole_grab_thickness);
 }
 
+module _arm_seat(frame_right) {
+  diff() {
+    up(7.5) right(frame_right / 2) cuboid([frame_right, pre_made_hirth_dia, 30]);
+    tag("remove") 
+      up(15.54/2)
+      right()
+      xrot(0) 
+      yrot(90)
+      dovetail(
+        "female",
+        slide=arm_slide_len,
+        width=arm_slide_width,
+        height=arm_dovetail_height,
+        slope=arm_slide_slope,
+        entry_slot_length=arm_slide_len + 2,
+        $slop=clearance_loose
+      );
+  }
+}
+
 module _arm_brace_shape(length, height=15) {
   arm_length=length - pre_made_hirth_dia / 2;
   frame=5;
@@ -65,6 +85,8 @@ module _arm_brace_shape(length, height=15) {
       back(15 + 3.5) up(7.5) right(arm_length/2 - frame_right / 2) cuboid([frame_right, frame, 30]);
       back(15 + 3.5) down(frame) right(arm_length/2 - 30 / 2) cuboid([30, frame, frame]);      
     }
+    // #right(arm_length/2) _arm_seat(0);
+
     tag("remove") left(arm_length/2) down(epsilon) cylinder(d=pre_made_hirth_dia, h=height + epsilon * 3, center=true);
     tag("remove") left(arm_length/2) up(15.54/2) down(epsilon + 0.5) cylinder(d=pre_made_hirth_dia + 3, h=new_hirth_wave_height + epsilon * 3, center=true);
 
@@ -86,6 +108,30 @@ module _arm_brace_shape(length, height=15) {
   }
 }
 
+module HandScrew(thread_len=11) {
+  hand_screw_l=7.2;
+  cyl_1_h=2.752;
+  cone_h=4.5;
+  cyl_2_h=14.4;
+
+  total_len=hand_screw_l + cyl_1_h + cone_h + cyl_2_h + thread_len;
+  
+  diff() {
+    cyl(h=hand_screw_l, d=33.6, texture="trunc_ribs_vnf", tex_size=[5,2]) {
+      attach(TOP, BOT) cyl(h=cyl_1_h, r=13.5) {
+        attach(TOP, BOT) cyl(h=cone_h, r1=13.5, r2=18/2) {
+          attach(TOP, BOT) cyl(h=cyl_2_h, r=18/2) {
+            attach(TOP, BOT) screw("M16x1.8", l=thread_len, bevel1=false, blunt_start1=false);
+          }
+        }
+      };
+    }
+    tag("remove") down(hand_screw_l/2 + epsilon) hex_drive_mask(8, l=total_len + epsilon * 2);
+  }
+
+
+}
+
 
 module Arm(length) {
   // import mount abd remove old hirth
@@ -101,7 +147,33 @@ module Arm(length) {
   down(0.25) _arm_brace_shape(length, height=15);
 }
 
+module VixenAdaptor() {
+  // WIP RESUME HERE
+  // SECTION OFF THE ARM SEAT
+  // THEN ROTATE FACE UP
+  // THEN ADD THE VIXEN MOUNT
+  /*
+
+  6.8
+  64.45
+  69.8 (ranges to 75)
+  */
+  overage = 2;
+  v_bottom_w=69.8 + overage;
+  v_top_w=64.45 + overage;
+  v_height=6.8;
+  v_len=58;
+
+  prismoid(size1 = [v_bottom_w, v_len], size2 = [v_top_w, v_len], h = v_height);
+  up(v_height) right(15) yrot(270) left(32) up(7.5) intersection() {
+    _arm_brace_shape(length=60, height=15);
+    right(32) down(7.5) fwd(21) cube([7.5, 42, 30], center=false);
+  }
+
+}
+
 xdistribute(spacing=100) {
+  // Battery section replacement piece
   diff() {
     cuboid([base_dim_x, base_dim_y, base_step_2_height], rounding=base_step_2_height - base_step_1_height, edges=[TOP+LEFT,TOP+RIGHT]) {
       align(BACK, BOT+LEFT) cuboid([2.2 - clearance_tight * 2, 3, base_step_1_height]);
@@ -111,8 +183,6 @@ xdistribute(spacing=100) {
           left(base_dim_x / 2 - screw_hole_tran_x) 
           fwd(screw_hole_tran_y/2)
           fwd(screw_hole_tran_y)
-          // fwd(base_dim_y / 2 - screw_hole_tran_y)
-          // fwd(base_dim_y / 2 - screw_hole_tran_y)
           screw_holes();
       tag("remove") 
         rotate(180) 
@@ -121,6 +191,7 @@ xdistribute(spacing=100) {
     }
   };
 
+  // Seat
   union() {
     difference() {
       import(".\\vendor\\multifunction-arm-mounting-system\\holder-small-nuts-18-18-M4.stl", convexity=10, center=true);
@@ -140,12 +211,8 @@ xdistribute(spacing=100) {
 
   Arm(85);
 
-  // !union() {
-  //   // up(15) import(".\\vendor\\multifunction-arm-mounting-system\\holder-small-nuts-18-18-M4.stl", convexity=10, center=true);
-  //   // right(21) rotate([0, 90, 0]) ruler(length=30);
-  //   up(2.7825) hirth(32,pre_made_hirth_inner_dia/2,pre_made_hirth_dia/2, rot=true);
-  //   cube([50, 20, 1 + 3.5651]);
-  // }
+  HandScrew();
 
-  // !hirth(32,pre_made_hirth_inner_dia/2,pre_made_hirth_dia/2, rot=true);
+  // VixenAdaptor
+  !VixenAdaptor();
 }

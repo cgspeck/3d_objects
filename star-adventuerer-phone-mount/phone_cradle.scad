@@ -95,8 +95,9 @@ module _sliding_clamp_H() {
 
 module FixedBottomClamp() {
   m_clamp_width=bottom_clamp_width;
+  actual_clamp_width=21;
   union() {
-    _clamp(m_clamp_width);
+    _clamp(actual_clamp_width);
     back(clamp_slide_len / 2)
       right(clamp_x_max + clamp_base_offset)
       up(m_clamp_width/2)
@@ -110,6 +111,7 @@ module FixedBottomClamp() {
         entry_slot_length=clamp_slide_len + 2,
         $slop=clearance_loose
       );
+    up(actual_clamp_width) cube([clamp_x_max + clamp_base_offset, 18, min_thickness], center=false);
   }
 }
 
@@ -294,7 +296,7 @@ module _base_phone_side_arms(z) {
           entry_slot_length=0,
       );
       tag("remove") cuboid([
-        20,
+        30,
         clamp_slide_width + $slop * 2,
         base_phone_side_arms_z
       ]);
@@ -340,13 +342,6 @@ _base_arm_mount_z_actual=arm_dovetail_height + min_thickness;
 _phone_cradle_arms_z_actual=base_phone_side_arms_z + min_thickness;
 base_arm_mount_z=max([_base_arm_mount_z_actual, _phone_cradle_arms_z_actual]);
 phone_cradle_arms_z=base_arm_mount_z;
-
-// !union() {
-//   _base_arm_mount(base_arm_mount_z);
-//   _base_phone_side_arms(phone_cradle_arms_z);
-// }
-
-// !_base_phone_bottom_slot();
 
 module CradleBase() {
   base_phone_side_arms_z=clamp_dovetail_height + $slop;
@@ -418,6 +413,6 @@ xdistribute(spacing=100) {
   FixedBottomClamp();
   SideClampWithScrew();
   SideRodHolder();
-  HandNut(1);
-  CradleBase();
+  HandNut(2);
+  !CradleBase();
 }
