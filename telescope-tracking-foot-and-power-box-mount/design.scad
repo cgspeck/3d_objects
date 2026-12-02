@@ -14,6 +14,8 @@ powerbox_hole_dx = 20; // checked
 guider_scope_scope_hole_d = 5; // checked
 guider_scope_scope_hole_dx = 102.5; // checked
 
+pb_mount_z=5;
+pb_pad_dim=[foot_dim.y, foot_dim.y, pb_mount_z];
 // 115.89 OD Behind Lens / 2 = 57.94
 // + z ring clamps 11.4
 // + thickness of the "foot" 8
@@ -46,7 +48,7 @@ module Foot() {
     }
 }
 
-module _powerbox_pad(pad_dim) {
+module PowerBoxPad(pad_dim=pb_pad_dim) {
     diff() {
         cuboid(pad_dim);
         tag("remove") left(powerbox_hole_dx / 2) cylinder(foot_dim.z + epsilon * 2, r=(powerbox_hole_d / 2) + clearance_loose, center = true);
@@ -59,28 +61,34 @@ module _powerbox_pad(pad_dim) {
 }
 
 module PowerBoxMount(mount_inner_r = larger_arm_rad) {
-    mount_z=5;
-    pad_dim=[foot_dim.y, foot_dim.y, mount_z];
-    mount_outer_r = mount_inner_r + mount_z;
+    pad_dim = pb_pad_dim;
+    mount_outer_r = mount_inner_r + pb_mount_z;
     mount_mid_r = (mount_outer_r + mount_inner_r) / 2;
-    _powerbox_pad(pad_dim);
+    PowerBoxPad(pad_dim);
+
     right(pad_dim.x / 2)
         down(mount_mid_r)
         back(pad_dim.x / 2)
         rotate([90, 0, 0])
         linear_extrude(pad_dim.x)
+        resize([mount_outer_r - foot_dim.y / 2, mount_outer_r])
         ring(r1=mount_inner_r, r2=mount_outer_r, angle=90);
 
     right(mount_inner_r) 
         down(mount_inner_r)
         down(pad_dim.x/2)
         right(pad_dim.x / 2)
-        right(mount_z / 2)
-        down(mount_z / 2)
+        right(pb_mount_z / 2)
+        left(foot_dim.y / 2)
+        down(pb_mount_z / 2)
         rotate([0, 90, 0])
-        _powerbox_pad(pad_dim);
+        PowerBoxPad(pad_dim);
 }
 
 Foot();
 back(100) xrot(90) PowerBoxMount();
 left(50) back(150) xrot(90) PowerBoxMount(smaller_arm_rad);
+
+PowerBoxMount(smaller_arm_rad);
+
+!PowerBoxPad();
