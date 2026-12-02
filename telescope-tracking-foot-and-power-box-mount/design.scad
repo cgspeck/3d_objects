@@ -1,0 +1,86 @@
+include <shared.scad>
+include <MCAD/nuts_and_bolts.scad>
+
+foot_dim = [8 * inch, 31, 8]; // checked
+ota_hole_d = 1/4 * inch; // checked
+ota_hole_dx = (7 + 1/4) * inch; // checked
+powerbox_hole_d = 4;
+powerbox_hole_nut_thickness = METRIC_NUT_THICKNESS[powerbox_hole_d];
+powerbox_hole_dx = 20; // checked
+
+// M4 bolt head dim
+// 7.9 across widest part / 6.9 across flats
+// z = 2.8
+guider_scope_scope_hole_d = 5; // checked
+guider_scope_scope_hole_dx = 102.5; // checked
+
+// 115.89 OD Behind Lens / 2 = 57.94
+// + z ring clamps 11.4
+// + thickness of the "foot" 8
+// = 77.34
+larger_arm_rad=77.34;
+// alternate
+// 115.89 OD Behind Lens / 2 = 57.94
+// + z ring clamps 11.4
+// - z of the powerbox bracket 5
+// = 64.34
+smaller_arm_rad=64.34;
+module Foot() {
+    diff() {
+        cuboid(foot_dim, rounding=1/4 * inch, edges="Z");
+        // for the OTA
+        tag("remove") left(ota_hole_dx / 2) cylinder(foot_dim.z + epsilon * 2, r=(ota_hole_d / 2) + clearance_loose, center = true);
+        tag("remove") right(ota_hole_dx / 2) cylinder(foot_dim.z + epsilon * 2, r=(ota_hole_d / 2) + clearance_loose, center = true);
+        // for the guider scope
+        tag("remove") left(guider_scope_scope_hole_dx / 2) cylinder(foot_dim.z + epsilon * 2, r=(ota_hole_d / 2) + clearance_loose, center = true);
+        tag("remove") right(guider_scope_scope_hole_dx / 2) cylinder(foot_dim.z + epsilon * 2, r=(ota_hole_d / 2) + clearance_loose, center = true);
+        // for the power box
+        tag("remove") left(powerbox_hole_dx / 2) {
+            cylinder(foot_dim.z + epsilon * 2, r=(powerbox_hole_d / 2) + clearance_loose, center = true);
+            up((foot_dim.z / 2) - powerbox_hole_nut_thickness / 2) nutHole(powerbox_hole_d);
+        };
+        tag("remove") right(powerbox_hole_dx / 2) {
+            cylinder(foot_dim.z + epsilon * 2, r=(powerbox_hole_d / 2) + clearance_loose, center = true);
+            up((foot_dim.z / 2) - powerbox_hole_nut_thickness / 2) nutHole(powerbox_hole_d);
+        }
+    }
+}
+
+module _powerbox_pad(pad_dim) {
+    diff() {
+        cuboid(pad_dim);
+        tag("remove") left(powerbox_hole_dx / 2) cylinder(foot_dim.z + epsilon * 2, r=(powerbox_hole_d / 2) + clearance_loose, center = true);
+        tag("remove") right(powerbox_hole_dx / 2) cylinder(foot_dim.z + epsilon * 2, r=(powerbox_hole_d / 2) + clearance_loose, center = true);
+
+        tag("remove") back(powerbox_hole_dx / 2) cylinder(foot_dim.z + epsilon * 2, r=(powerbox_hole_d / 2) + clearance_loose, center = true);
+        tag("remove") fwd(powerbox_hole_dx / 2) cylinder(foot_dim.z + epsilon * 2, r=(powerbox_hole_d / 2) + clearance_loose, center = true);
+    }
+
+}
+
+module PowerBoxMount(mount_inner_r = larger_arm_rad) {
+    mount_z=5;
+    pad_dim=[foot_dim.y, foot_dim.y, mount_z];
+    mount_outer_r = mount_inner_r + mount_z;
+    mount_mid_r = (mount_outer_r + mount_inner_r) / 2;
+    _powerbox_pad(pad_dim);
+    right(pad_dim.x / 2)
+        down(mount_mid_r)
+        back(pad_dim.x / 2)
+        rotate([90, 0, 0])
+        linear_extrude(pad_dim.x)
+        ring(r1=mount_inner_r, r2=mount_outer_r, angle=90);
+
+    right(mount_inner_r) 
+        down(mount_inner_r)
+        down(pad_dim.x/2)
+        right(pad_dim.x / 2)
+        right(mount_z / 2)
+        down(mount_z / 2)
+        rotate([0, 90, 0])
+        _powerbox_pad(pad_dim);
+}
+
+Foot();
+back(100) xrot(90) PowerBoxMount();
+left(50) back(150) xrot(90) PowerBoxMount(smaller_arm_rad);
