@@ -27,6 +27,13 @@ larger_arm_rad=77.34;
 // - z of the powerbox bracket 5
 // = 64.34
 smaller_arm_rad=64.34;
+// 
+// SIDE RAD - to clear the bolt-holders on the tube clamps
+//  115.89 OD Behind Lense / 2 = 57.94
+//  + distance to edge of tube clamp bolt-holders 30
+//  = 87.94 = 88
+side_outer_rad = 88;
+
 module Foot() {
     diff() {
         cuboid(foot_dim, rounding=1/4 * inch, edges="Z");
@@ -48,9 +55,9 @@ module Foot() {
     }
 }
 
-module PowerBoxPad(pad_dim=pb_pad_dim) {
+module PowerBoxPad(pad_dim=pb_pad_dim, additional_z=0) {
     diff() {
-        cuboid(pad_dim);
+        cuboid(pad_dim + [0, 0, additional_z]);
         tag("remove") left(powerbox_hole_dx / 2) cylinder(foot_dim.z + epsilon * 2, r=(powerbox_hole_d / 2) + clearance_loose, center = true);
         tag("remove") right(powerbox_hole_dx / 2) cylinder(foot_dim.z + epsilon * 2, r=(powerbox_hole_d / 2) + clearance_loose, center = true);
 
@@ -60,10 +67,13 @@ module PowerBoxPad(pad_dim=pb_pad_dim) {
 
 }
 
-module PowerBoxMount(mount_inner_r = larger_arm_rad) {
+module PowerBoxMount(mount_inner_r = larger_arm_rad, mount_side_outer_r = side_outer_rad) {
     pad_dim = pb_pad_dim;
+    pb_pad_additional_z_for_bolts = 1.5;
     mount_outer_r = mount_inner_r + pb_mount_z;
     mount_mid_r = (mount_outer_r + mount_inner_r) / 2;
+    actual_mount_side_outer_r = mount_side_outer_r - pad_dim.z - pb_pad_additional_z_for_bolts / 2;
+
     PowerBoxPad(pad_dim);
 
     right(pad_dim.x / 2)
@@ -71,10 +81,11 @@ module PowerBoxMount(mount_inner_r = larger_arm_rad) {
         back(pad_dim.x / 2)
         rotate([90, 0, 0])
         linear_extrude(pad_dim.x)
-        resize([mount_outer_r - foot_dim.y / 2, mount_outer_r])
+        // resize([actual_mount_side_outer_r - foot_dim.y / 2, mount_outer_r])
+        resize([actual_mount_side_outer_r - pb_mount_z * 2, mount_outer_r])
         ring(r1=mount_inner_r, r2=mount_outer_r, angle=90);
 
-    right(mount_inner_r) 
+    right(actual_mount_side_outer_r) 
         down(mount_inner_r)
         down(pad_dim.x/2)
         right(pad_dim.x / 2)
@@ -82,13 +93,15 @@ module PowerBoxMount(mount_inner_r = larger_arm_rad) {
         left(foot_dim.y / 2)
         down(pb_mount_z / 2)
         rotate([0, 90, 0])
-        PowerBoxPad(pad_dim);
+        PowerBoxPad(pad_dim, additional_z=pb_pad_additional_z_for_bolts
+    );
+    // down(80) rotate([90, 0, 0]) ruler();
 }
 
 Foot();
 back(100) xrot(90) PowerBoxMount();
 left(50) back(150) xrot(90) PowerBoxMount(smaller_arm_rad);
 
-PowerBoxMount(smaller_arm_rad);
+!PowerBoxMount(smaller_arm_rad);
 
-!PowerBoxPad();
+// PowerBoxPad(additional_z=0);
