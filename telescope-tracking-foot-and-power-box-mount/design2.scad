@@ -31,7 +31,7 @@ echo("pb_pad_dim", pb_pad_dim);
 // + thickness of the "foot" 8
 // = 77.34
 // 73
-larger_arm_rad=57.94 + 15; // CHECK
+larger_arm_rad=57.94 + 18.4 - 5; // CHECK
 // 
 // SIDE RAD - to clear the bolt-holders on the tube clamps
 //  115.89 OD Behind Lense / 2 = 57.94
